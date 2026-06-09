@@ -1,4 +1,4 @@
-import { getAuthToken } from './auth'
+import { clearAuthToken, getAuthToken } from './auth'
 
 const runtimeApiUrl = (window as any).__APP_CONFIG__?.API_URL
 const rawApiUrl = runtimeApiUrl || import.meta.env.VITE_API_URL || 'http://localhost:8000'
@@ -6,6 +6,21 @@ export const API_URL = rawApiUrl.replace(/\/+$/, '')
 
 export const getAdminPassword = () =>
   sessionStorage.getItem('admin_password') || ''
+
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+const clearSessionAuth = () => {
+  clearAuthToken()
+  sessionStorage.removeItem('admin_password')
+  localStorage.removeItem('admin_password')
+}
 
 const encodeHeaderValue = (value: string) => {
   try {
@@ -32,7 +47,8 @@ export async function apiFetch(path: string, options: RequestInit = {}, admin = 
     } catch {
       // ignore
     }
-    throw new Error(detail)
+    if (res.status === 401) clearSessionAuth()
+    throw new ApiError(res.status, detail)
   }
   if (res.status === 204) return null
   const contentType = res.headers.get('content-type') || ''
