@@ -27,6 +27,7 @@ import smtplib
 from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
+from .api.routes.health import router as health_router
 from .auth_excel import (
     create_session,
     get_current_user,
@@ -227,6 +228,7 @@ login_rate_limiter = FixedWindowRateLimiter(
     settings.login_rate_limit_attempts,
     settings.login_rate_limit_window_seconds,
 )
+app.include_router(health_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -1967,11 +1969,6 @@ def _build_request_excel(path: Path, meta: Dict[str, Any], items: List[Dict[str,
             footer_row += 1
 
     wb.save(path)
-
-
-@app.get("/health")
-def health() -> Dict[str, str]:
-    return {"status": "ok"}
 
 
 @app.get("/health/db")
