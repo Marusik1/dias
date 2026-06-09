@@ -5,6 +5,7 @@ from fastapi import HTTPException
 
 from app.core.file_security import (
     ensure_allowed_suffix,
+    ensure_existing_safe_file,
     ensure_safe_child_path,
     validate_upload_size,
 )
@@ -46,3 +47,14 @@ def test_ensure_safe_child_path_allows_child(tmp_path: Path):
     child.write_text("ok")
 
     assert ensure_safe_child_path(root, child) == child.resolve()
+
+
+def test_ensure_existing_safe_file_requires_existing_child(tmp_path: Path):
+    root = tmp_path / "root"
+    root.mkdir()
+    missing = root / "missing.txt"
+
+    with pytest.raises(HTTPException) as exc:
+        ensure_existing_safe_file(root, missing)
+
+    assert exc.value.status_code == 404

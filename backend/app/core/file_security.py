@@ -28,3 +28,10 @@ def ensure_safe_child_path(root: Path, candidate: Path) -> Path:
     if root_resolved not in candidate_resolved.parents:
         raise HTTPException(status_code=404, detail="File not found")
     return candidate_resolved
+
+
+def ensure_existing_safe_file(root: Path, candidate: Path) -> Path:
+    safe = ensure_safe_child_path(root, candidate)
+    if not safe.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+    return safe

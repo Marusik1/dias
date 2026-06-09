@@ -36,7 +36,7 @@ from .auth_excel import (
     verify_password,
 )
 from .config import parse_cors_origins, settings
-from .core.file_security import ensure_allowed_suffix, validate_upload_size
+from .core.file_security import ensure_allowed_suffix, ensure_existing_safe_file, validate_upload_size
 from .core.rate_limit import FixedWindowRateLimiter
 from .converter import (
     READY_HEADERS,
@@ -3296,9 +3296,7 @@ def download_supply_report_document(
     match = next((d for d in tables.get("SupplyReportDocs", []) if d.get("doc_id") == doc_id), None)
     if not match:
         raise HTTPException(status_code=404, detail="Document not found")
-    stored_path = Path(match.get("path") or "")
-    if not stored_path.exists():
-        raise HTTPException(status_code=404, detail="Document file not found")
+    stored_path = ensure_existing_safe_file(settings.uploads_dir, Path(match.get("path") or ""))
     filename = match.get("name") or stored_path.name
     return FileResponse(stored_path, filename=filename)
 
@@ -6184,9 +6182,7 @@ def assignment_file(
         _assignment_assigned_by_user(assignment, user) or _assignment_assigned_to_user(assignment, user)
     ):
         raise HTTPException(status_code=403, detail="Forbidden")
-    stored_path = Path(assignment.get("attachment_path") or "")
-    if not stored_path.exists():
-        raise HTTPException(status_code=404, detail="File not found")
+    stored_path = ensure_existing_safe_file(settings.uploads_dir, Path(assignment.get("attachment_path") or ""))
     filename = assignment.get("attachment_name") or stored_path.name
     return FileResponse(stored_path, filename=filename)
 
@@ -6210,9 +6206,7 @@ def assignment_result_file(
         _assignment_assigned_by_user(assignment, user) or _assignment_assigned_to_user(assignment, user)
     ):
         raise HTTPException(status_code=403, detail="Forbidden")
-    stored_path = Path(assignment.get("result_file_path") or "")
-    if not stored_path.exists():
-        raise HTTPException(status_code=404, detail="File not found")
+    stored_path = ensure_existing_safe_file(settings.uploads_dir, Path(assignment.get("result_file_path") or ""))
     filename = assignment.get("result_file_name") or stored_path.name
     return FileResponse(stored_path, filename=filename)
 
@@ -6558,9 +6552,7 @@ def chat_message_file(
     match = next((a for a in parsed if str(a.get("file_id") or "") == file_id), None)
     if not match:
         raise HTTPException(status_code=404, detail="File not found")
-    stored_path = Path(match.get("path") or "")
-    if not stored_path.exists():
-        raise HTTPException(status_code=404, detail="File not found")
+    stored_path = ensure_existing_safe_file(settings.uploads_dir, Path(match.get("path") or ""))
     filename = match.get("name") or stored_path.name
     return FileResponse(stored_path, filename=filename)
 
