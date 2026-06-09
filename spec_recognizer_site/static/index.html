@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Распознавание спецификаций</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>Распознавание спецификаций</h1>
+          <p>Выделение фрагмента документа и экспорт выбранной таблицы в Excel</p>
+        </div>
+        <div class="status-pill" id="statusPill">Ожидание файла</div>
+      </header>
+
+      <section class="workspace">
+        <aside class="side-panel">
+          <label class="upload-zone" for="fileInput">
+            <span class="upload-title">Загрузить файл</span>
+            <span class="upload-meta" id="fileMeta">PDF или XLSX</span>
+            <input id="fileInput" type="file" accept=".pdf,.xlsx,.xlsm,.xltx,.xltm,.png,.jpg,.jpeg" />
+          </label>
+
+          <div class="tool-group">
+            <button id="recognizeButton" class="primary-button" disabled>Распознать спецификацию</button>
+            <button id="exportButton" class="secondary-button" disabled>Скачать Excel</button>
+          </div>
+
+          <div class="tool-group hidden" id="pdfTools">
+            <div class="tool-row">
+              <button id="prevPageButton" class="icon-button" title="Предыдущая страница">‹</button>
+              <span id="pageLabel" class="page-label">1 / 1</span>
+              <button id="nextPageButton" class="icon-button" title="Следующая страница">›</button>
+            </div>
+            <button id="clearAreasButton" class="secondary-button">Очистить выделение</button>
+          </div>
+
+          <div class="tool-group hidden" id="xlsxTools">
+            <button id="selectAllRowsButton" class="secondary-button">Выбрать все строки</button>
+            <button id="clearRowsButton" class="secondary-button">Снять выбор</button>
+          </div>
+
+          <div class="error-box hidden" id="errorBox"></div>
+          <div class="summary-box hidden" id="summaryBox"></div>
+        </aside>
+
+        <section class="document-panel">
+          <div class="panel-head">
+            <h2>Предпросмотр</h2>
+            <span id="previewMeta"></span>
+          </div>
+          <div id="emptyPreview" class="empty-state">Файл появится здесь после загрузки</div>
+          <div id="pdfPreview" class="pdf-preview hidden">
+            <div id="pdfPageWrap" class="pdf-page-wrap">
+              <img id="pdfPageImage" alt="Страница PDF" />
+              <div id="selectionLayer" class="selection-layer"></div>
+            </div>
+          </div>
+          <div id="xlsxPreview" class="table-scroll hidden"></div>
+        </section>
+
+        <section class="result-panel">
+          <div class="panel-head">
+            <h2>Результат</h2>
+            <span id="resultMeta"></span>
+          </div>
+          <div id="emptyResult" class="empty-state">Результат появится после распознавания</div>
+          <div id="resultTable" class="table-scroll hidden"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

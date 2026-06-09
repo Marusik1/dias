@@ -1,0 +1,15 @@
+fastapi==0.110.0
+uvicorn[standard]==0.27.1
+pydantic==2.6.4
+python-dotenv==1.0.1
+openpyxl==3.1.2
+filelock==3.13.1
+python-multipart==0.0.9
+pytest==8.0.2
+pdfplumber==0.11.4
+Pillow==10.2.0
+SQLAlchemy==2.0.29
+alembic==1.13.1
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+psycopg2-binary==2.9.9

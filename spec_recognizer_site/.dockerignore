@@ -1,0 +1,11 @@
+.pytest_cache
+__pycache__
+*.pyc
+data/uploads/*
+tests
+README.md
+run.ps1
+
+
+
+https://diassfront-final-mark22222.amvera.io
