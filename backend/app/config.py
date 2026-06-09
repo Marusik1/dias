@@ -52,6 +52,7 @@ class Settings(BaseModel):
     )
     session_ttl_days: int = int(os.getenv("SESSION_TTL_DAYS", "7"))
     invite_ttl_days: int = int(os.getenv("INVITE_TTL_DAYS", "3650"))
+    max_upload_bytes: int = int(os.getenv("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
     allow_admin_header: bool = _get_bool_env("ALLOW_ADMIN_HEADER", False)
 
     admin_password: str = os.getenv("ADMIN_PASSWORD", "admin")
