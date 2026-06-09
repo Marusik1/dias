@@ -75,9 +75,20 @@ VITE_API_URL=https://your-backend-domain
 Для backend задай:
 
 ```text
+APP_ENV=production
 DATABASE_URL=postgresql://user:password@host:5432/dbname?sslmode=require
 CORS_ORIGINS=https://your-frontend-domain
 APP_BASE_URL=https://your-frontend-domain
 ADMIN_PASSWORD=change-this
+DEFAULT_USER_PASSWORD=change-this-too
 ALLOW_ADMIN_HEADER=false
+MAX_UPLOAD_BYTES=26214400
+LOGIN_RATE_LIMIT_ATTEMPTS=10
+LOGIN_RATE_LIMIT_WINDOW_SECONDS=60
 ```
+
+Production startup fails fast when `APP_ENV=production` and unsafe defaults are used:
+
+- `CORS_ORIGINS=*`
+- `ADMIN_PASSWORD=admin` or `ADMIN_PASSWORD=change-me`
+- `DEFAULT_USER_PASSWORD=change-me`

@@ -27,6 +27,7 @@ import smtplib
 from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
+from .api.routes.health import router as health_router
 from .auth_excel import (
     create_session,
     get_current_user,
@@ -36,6 +37,8 @@ from .auth_excel import (
     verify_password,
 )
 from .config import parse_cors_origins, settings
+from .core.file_security import ensure_allowed_suffix, ensure_existing_safe_file, validate_upload_size
+from .core.rate_limit import FixedWindowRateLimiter
 from .converter import (
     READY_HEADERS,
     build_ready_workbook,
@@ -221,6 +224,11 @@ class SupplyReportSavePayload(BaseModel):
 
 
 app = FastAPI(title="Specs Procurement Approval")
+login_rate_limiter = FixedWindowRateLimiter(
+    settings.login_rate_limit_attempts,
+    settings.login_rate_limit_window_seconds,
+)
+app.include_router(health_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -1963,11 +1971,6 @@ def _build_request_excel(path: Path, meta: Dict[str, Any], items: List[Dict[str,
     wb.save(path)
 
 
-@app.get("/health")
-def health() -> Dict[str, str]:
-    return {"status": "ok"}
-
-
 @app.get("/health/db")
 def health_db() -> Dict[str, str]:
     backend = "postgres" if _is_postgres_url(settings.database_url) else "excel"
@@ -2033,9 +2036,12 @@ def admin_env_check(_: None = Depends(admin_required)) -> Dict[str, Any]:
 
 @app.post("/auth/login")
 def auth_login(payload: LoginPayload) -> Dict[str, Any]:
+    username = payload.username.strip().lower()
+    if not login_rate_limiter.hit(username or "unknown"):
+        raise HTTPException(status_code=429, detail="Too many login attempts")
+
     tables = db.read_all()
     users = tables.get("Users", [])
-    username = payload.username.strip().lower()
     user = next(
         (
             u
@@ -3287,9 +3293,7 @@ def download_supply_report_document(
     match = next((d for d in tables.get("SupplyReportDocs", []) if d.get("doc_id") == doc_id), None)
     if not match:
         raise HTTPException(status_code=404, detail="Document not found")
-    stored_path = Path(match.get("path") or "")
-    if not stored_path.exists():
-        raise HTTPException(status_code=404, detail="Document file not found")
+    stored_path = ensure_existing_safe_file(settings.uploads_dir, Path(match.get("path") or ""))
     filename = match.get("name") or stored_path.name
     return FileResponse(stored_path, filename=filename)
 
@@ -3801,7 +3805,8 @@ def converter_preview(file: UploadFile = File(...)) -> Dict[str, Any]:
     content = file.file.read()
     if not content:
         raise HTTPException(status_code=400, detail="Empty file")
-    suffix = Path(file.filename).suffix.lower()
+    validate_upload_size(content, settings.max_upload_bytes)
+    suffix = ensure_allowed_suffix(file.filename or "", {".pdf", ".xlsx", ".xlsm"})
     file_id = str(uuid.uuid4())
     stored_path = settings.uploads_dir / "converter" / f"{file_id}{suffix}"
     stored_path.write_bytes(content)
@@ -6174,9 +6179,7 @@ def assignment_file(
         _assignment_assigned_by_user(assignment, user) or _assignment_assigned_to_user(assignment, user)
     ):
         raise HTTPException(status_code=403, detail="Forbidden")
-    stored_path = Path(assignment.get("attachment_path") or "")
-    if not stored_path.exists():
-        raise HTTPException(status_code=404, detail="File not found")
+    stored_path = ensure_existing_safe_file(settings.uploads_dir, Path(assignment.get("attachment_path") or ""))
     filename = assignment.get("attachment_name") or stored_path.name
     return FileResponse(stored_path, filename=filename)
 
@@ -6200,9 +6203,7 @@ def assignment_result_file(
         _assignment_assigned_by_user(assignment, user) or _assignment_assigned_to_user(assignment, user)
     ):
         raise HTTPException(status_code=403, detail="Forbidden")
-    stored_path = Path(assignment.get("result_file_path") or "")
-    if not stored_path.exists():
-        raise HTTPException(status_code=404, detail="File not found")
+    stored_path = ensure_existing_safe_file(settings.uploads_dir, Path(assignment.get("result_file_path") or ""))
     filename = assignment.get("result_file_name") or stored_path.name
     return FileResponse(stored_path, filename=filename)
 
@@ -6548,9 +6549,7 @@ def chat_message_file(
     match = next((a for a in parsed if str(a.get("file_id") or "") == file_id), None)
     if not match:
         raise HTTPException(status_code=404, detail="File not found")
-    stored_path = Path(match.get("path") or "")
-    if not stored_path.exists():
-        raise HTTPException(status_code=404, detail="File not found")
+    stored_path = ensure_existing_safe_file(settings.uploads_dir, Path(match.get("path") or ""))
     filename = match.get("name") or stored_path.name
     return FileResponse(stored_path, filename=filename)
 
