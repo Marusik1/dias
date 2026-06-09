@@ -38,6 +38,7 @@ def _resolve_path(raw: str) -> Path:
 
 class Settings(BaseModel):
     base_dir: Path = BASE_DIR
+    environment: str = os.getenv("APP_ENV", "development").lower()
     data_dir: Path = _resolve_path(os.getenv("DATA_DIR", str(BASE_DIR / "data")))
     db_path: Path = _resolve_path(os.getenv("DB_PATH", str(data_dir / "db.xlsx")))
     versions_dir: Path = _resolve_path(os.getenv("VERSIONS_DIR", str(data_dir / "versions")))
@@ -75,4 +76,16 @@ class Settings(BaseModel):
     cors_origins: str = os.getenv("CORS_ORIGINS", "*")
 
 
+def validate_production_settings(settings: Settings) -> None:
+    if settings.environment != "production":
+        return
+    if "*" in parse_cors_origins(settings.cors_origins):
+        raise RuntimeError("CORS_ORIGINS cannot be '*' in production")
+    if settings.admin_password in {"admin", "change-me"}:
+        raise RuntimeError("ADMIN_PASSWORD must be changed in production")
+    if settings.default_user_password == "change-me":
+        raise RuntimeError("DEFAULT_USER_PASSWORD must be changed in production")
+
+
 settings = Settings()
+validate_production_settings(settings)
