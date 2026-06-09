@@ -36,6 +36,7 @@ from .auth_excel import (
     verify_password,
 )
 from .config import parse_cors_origins, settings
+from .core.rate_limit import FixedWindowRateLimiter
 from .converter import (
     READY_HEADERS,
     build_ready_workbook,
@@ -221,6 +222,10 @@ class SupplyReportSavePayload(BaseModel):
 
 
 app = FastAPI(title="Specs Procurement Approval")
+login_rate_limiter = FixedWindowRateLimiter(
+    settings.login_rate_limit_attempts,
+    settings.login_rate_limit_window_seconds,
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -2033,9 +2038,12 @@ def admin_env_check(_: None = Depends(admin_required)) -> Dict[str, Any]:
 
 @app.post("/auth/login")
 def auth_login(payload: LoginPayload) -> Dict[str, Any]:
+    username = payload.username.strip().lower()
+    if not login_rate_limiter.hit(username or "unknown"):
+        raise HTTPException(status_code=429, detail="Too many login attempts")
+
     tables = db.read_all()
     users = tables.get("Users", [])
-    username = payload.username.strip().lower()
     user = next(
         (
             u
