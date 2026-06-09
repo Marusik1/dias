@@ -36,6 +36,7 @@ from .auth_excel import (
     verify_password,
 )
 from .config import parse_cors_origins, settings
+from .core.file_security import ensure_allowed_suffix, validate_upload_size
 from .core.rate_limit import FixedWindowRateLimiter
 from .converter import (
     READY_HEADERS,
@@ -3809,7 +3810,8 @@ def converter_preview(file: UploadFile = File(...)) -> Dict[str, Any]:
     content = file.file.read()
     if not content:
         raise HTTPException(status_code=400, detail="Empty file")
-    suffix = Path(file.filename).suffix.lower()
+    validate_upload_size(content, settings.max_upload_bytes)
+    suffix = ensure_allowed_suffix(file.filename or "", {".pdf", ".xlsx", ".xlsm"})
     file_id = str(uuid.uuid4())
     stored_path = settings.uploads_dir / "converter" / f"{file_id}{suffix}"
     stored_path.write_bytes(content)
